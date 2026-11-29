@@ -7,6 +7,17 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  */
 const APP_ENV = (process.env.APP_ENV ?? 'development') as 'development' | 'qa' | 'production';
 
+/** Hosts con http permitido en la demo local (solo development). */
+const DEMO_CLEARTEXT_HOSTS = [
+  '10.0.2.2',
+  'localhost',
+  '127.0.0.1',
+  ...(process.env.DEMO_CLEARTEXT_HOSTS ?? '')
+    .split(',')
+    .map((h) => h.trim())
+    .filter(Boolean),
+];
+
 const ENVS = {
   development: {
     apiUrl: process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:3000',
@@ -73,6 +84,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     ['expo-local-authentication', { faceIDPermission: 'Usamos Face ID para confirmar tus operaciones.' }],
     'expo-sharing',
+    // Solo demo local: http únicamente hacia el host de desarrollo (ver plugins/withLocalDemoCleartext.js).
+    // DEMO_CLEARTEXT_HOSTS="192.168.1.50" agrega la IP de la laptop para un teléfono físico en la misma red.
+    ...(APP_ENV === 'development'
+      ? [['./plugins/withLocalDemoCleartext', { hosts: DEMO_CLEARTEXT_HOSTS }] as [string, object]]
+      : []),
   ],
   experiments: { typedRoutes: true },
   extra: {
